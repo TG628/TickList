@@ -8,3 +8,5 @@ Open this folder in Android Studio with JDK 17+ and Android SDK Platform 35. The
 This source has not yet been compiled or device-tested.
 
 CI workflow updated to use the Android SDK preinstalled on GitHub-hosted runners.
+
+A fresh CI run is requested for the revised workflow.
