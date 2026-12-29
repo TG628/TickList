@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(WHITE);
         if(Build.VERSION.SDK_INT>=26) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},41);
         load(); seedDefaults(); render();
     }
     private JSONObject object(){return new JSONObject();}
@@ -142,7 +143,7 @@ public class MainActivity extends Activity {
     private void sectionLabel(String s){TextView t=text(s,10,MUTED,true);pad(t,2,10,2,6);content.addView(t);}
     private void itemRow(JSONObject l,JSONObject it){
         LinearLayout c=row();c.setBackground(stroke(WHITE,14,LINE));pad(c,11,8,10,8);
-        CheckBox check=new CheckBox(this);check.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{GREEN,MUTED}));check.setChecked(it.optBoolean("done"));c.addView(check,lp(36,42));
+        CheckBox check=new CheckBox(this);check.setEnabled(!isTemplate(l));check.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{GREEN,MUTED}));check.setChecked(it.optBoolean("done"));c.addView(check,lp(36,42));
         LinearLayout labels=column();TextView n=text(it.optString("name"),14,it.optBoolean("done")?MUTED:DARK,!it.optBoolean("done"));if(it.optBoolean("done"))n.setPaintFlags(n.getPaintFlags()|0x10);labels.addView(n);int qty=it.optInt("qty",1);if(qty>1)labels.addView(text("Quantity: "+qty,10,MUTED,false));c.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         TextView more=text("⋮",22,MUTED,true);more.setGravity(Gravity.CENTER);c.addView(more,lp(30,40));more.setOnClickListener(v->itemOptions(l,it));c.setOnLongClickListener(v->{itemOptions(l,it);return true;});
         check.setOnCheckedChangeListener((b,on)->{try{it.put("done",on);save();detail(l);}catch(Exception ignored){}});
