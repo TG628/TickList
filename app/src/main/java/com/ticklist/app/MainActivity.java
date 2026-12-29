@@ -90,8 +90,8 @@ public class MainActivity extends Activity {
         // Keep the search control and hero; rebuild only the list area after search.
         int from=3; // hero, gap, search row
         while(content.getChildCount()>from)content.removeViewAt(from);
-        JSONArray lists=data("lists");boolean found=false;
-        for(int i=0;i<lists.length();i++){JSONObject l=lists.optJSONObject(i);if(l==null)continue;String n=l.optString("name");if(!n.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))continue;found=true;gap(content,8);listCard(l);}
+        JSONArray lists=data("lists");boolean found=false;ArrayList<JSONObject> recent=new ArrayList<>();for(int i=0;i<lists.length();i++){JSONObject x=lists.optJSONObject(i);if(x!=null)recent.add(x);}Collections.sort(recent,(a,b)->Long.compare(b.optLong("lastOpened",0),a.optLong("lastOpened",0)));
+        for(JSONObject l:recent){String n=l.optString("name");if(!n.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))continue;found=true;gap(content,8);listCard(l);}
         if(!found&&lists.length()>0){gap(content,10);content.addView(text(search.isEmpty()?"No active lists":"No matching lists",13,MUTED,false));}
         gap(content,14);
         buttonCard(content,"＋  Create a new list","Start with a blank checklist",()->createListDialog(),true);
@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
     private boolean allDone(JSONObject l){JSONArray a=l.optJSONArray("items");return a!=null&&a.length()>0&&completed(l)==a.length();}
 
     private void detail(JSONObject l){
-        openedList=l;root=column();root.setBackgroundColor(BG);setContentView(root);
+        openedList=l;try{if(!isTemplate(l)){l.put("lastOpened",System.currentTimeMillis());save();}}catch(Exception ignored){}root=column();root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=column();pad(header,20,13,20,12);root.addView(header);
         LinearLayout r=row();TextView back=text("‹",31,GREEN,false);r.addView(back,lp(36,40));back.setOnClickListener(v->render());TextView title=text(l.optString("name"),20,DARK,true);r.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=text("•••",18,MUTED,true);r.addView(menu);menu.setOnClickListener(v->{if(isTemplate(l))templateOptions(l);else listOptions(l);});header.addView(r);
         JSONArray items=l.optJSONArray("items");int total=items.length(),done=completed(l);
