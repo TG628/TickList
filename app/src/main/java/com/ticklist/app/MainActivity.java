@@ -83,8 +83,6 @@ public class MainActivity extends Activity {
         LinearLayout searchRow=row();searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(14);searchBox.setHint("Search your lists");searchBox.setTextColor(DARK);searchBox.setHintTextColor(MUTED);searchBox.setBackground(bg(WHITE,14));searchBox.setCompoundDrawablePadding(dp(8));pad(searchBox,14,4,14,4);searchBox.setText(search);searchRow.addView(searchBox,new LinearLayout.LayoutParams(0,dp(48),1));content.addView(searchRow);searchBox.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int before,int count){search=s.toString();showListCards();}public void afterTextChanged(android.text.Editable e){}});
         gap(content,16);showListCards();
         if(lists.length()==0){empty("No checklists yet","Create a list or start from a template.");}
-        buttonCard(content,"＋  Create a new list","Start with a blank checklist",()->createListDialog(),true);
-        gap(content,8);buttonCard(content,"Browse templates","Start faster with a ready-made list",()->{tab="Templates";render();},false);
     }
     private void showListCards(){
         if(content==null)return;
@@ -95,6 +93,8 @@ public class MainActivity extends Activity {
         for(int i=0;i<lists.length();i++){JSONObject l=lists.optJSONObject(i);if(l==null)continue;String n=l.optString("name");if(!n.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))continue;found=true;gap(content,8);listCard(l);}
         if(!found&&lists.length()>0){gap(content,10);content.addView(text(search.isEmpty()?"No active lists":"No matching lists",13,MUTED,false));}
         gap(content,14);
+        buttonCard(content,"＋  Create a new list","Start with a blank checklist",()->createListDialog(),true);
+        buttonCard(content,"Browse templates","Start faster with a ready-made list",()->{tab="Templates";render();},false);
     }
     private void listCard(JSONObject l){
         LinearLayout card=column();card.setBackground(stroke(WHITE,18,LINE));pad(card,15,14,14,14);
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
     private void detail(JSONObject l){
         openedList=l;root=column();root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=column();pad(header,20,13,20,12);root.addView(header);
-        LinearLayout r=row();TextView back=text("‹",31,GREEN,false);r.addView(back,lp(36,40));back.setOnClickListener(v->render());TextView title=text(l.optString("name"),20,DARK,true);r.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=text("•••",18,MUTED,true);r.addView(menu);menu.setOnClickListener(v->listOptions(l));header.addView(r);
+        LinearLayout r=row();TextView back=text("‹",31,GREEN,false);r.addView(back,lp(36,40));back.setOnClickListener(v->render());TextView title=text(l.optString("name"),20,DARK,true);r.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=text("•••",18,MUTED,true);r.addView(menu);menu.setOnClickListener(v->{if(isTemplate(l))templateOptions(l);else listOptions(l);});header.addView(r);
         JSONArray items=l.optJSONArray("items");int total=items.length(),done=completed(l);
         LinearLayout summary=column();summary.setBackground(bg(GREEN,18));pad(summary,16,13,16,13);LinearLayout stats=row();stats.addView(text(done+"/"+total+" completed",14,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));stats.addView(text(total==0?"Add your first item":Math.round(done*100f/Math.max(1,total))+"%",13,0xffdcece2,true));summary.addView(stats);gap(summary,9);ProgressBar pb=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);pb.setMax(Math.max(1,total));pb.setProgress(done);pb.setProgressTintList(android.content.res.ColorStateList.valueOf(WHITE));pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff63977c));summary.addView(pb,lp(-1,5));header.addView(summary);gap(header,9);
         LinearLayout tools=row();TextView add=text("+ Add item",13,GREEN,true);add.setGravity(Gravity.CENTER);add.setBackground(stroke(WHITE,12,LINE));tools.addView(add,new LinearLayout.LayoutParams(0,dp(42),1));add.setOnClickListener(v->itemDialog(l,null));TextView reset=text("Reset",13,MUTED,true);reset.setGravity(Gravity.CENTER);reset.setBackground(stroke(WHITE,12,LINE));LinearLayout.LayoutParams rp=lp(75,42);rp.leftMargin=dp(8);tools.addView(reset,rp);reset.setOnClickListener(v->confirm("Reset checklist?","All items will be unchecked.",()->{for(int i=0;i<items.length();i++)try{items.getJSONObject(i).put("done",false);}catch(Exception ignored){}save();detail(l);}));header.addView(tools);
@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
         ArrayList<JSONObject> ordered=new ArrayList<>();for(int i=0;i<items.length();i++)ordered.add(items.optJSONObject(i));Collections.sort(ordered,(a,b)->Boolean.compare(a.optBoolean("done"),b.optBoolean("done")));
         boolean hasPending=false,hasDone=false;for(JSONObject it:ordered){if(!it.optBoolean("done")){if(!hasPending){sectionLabel("TO DO");hasPending=true;}}else if(!hasDone){sectionLabel("COMPLETED");hasDone=true;}itemRow(l,it);}
         if(total==0)empty("Your checklist is empty","Add items using the button above.");
-        LinearLayout footer=row();footer.setBackgroundColor(WHITE);pad(footer,16,10,16,10);TextView complete=text("✓  Complete checklist",14,WHITE,true);complete.setGravity(Gravity.CENTER);complete.setBackground(bg(GREEN,14));footer.addView(complete,new LinearLayout.LayoutParams(0,dp(48),1));complete.setOnClickListener(v->{if(items.length()==0){toast("Add at least one item first");return;}completeList(l);});root.addView(footer);
+        LinearLayout footer=row();footer.setBackgroundColor(WHITE);pad(footer,16,10,16,10);TextView complete=text(isTemplate(l)?"✓  Done editing template":"✓  Complete checklist",14,WHITE,true);complete.setGravity(Gravity.CENTER);complete.setBackground(bg(GREEN,14));footer.addView(complete,new LinearLayout.LayoutParams(0,dp(48),1));complete.setOnClickListener(v->{if(isTemplate(l)){openedList=null;tab="Templates";render();}else if(items.length()==0){toast("Add at least one item first");}else completeList(l);});root.addView(footer);
     }
     private void sectionLabel(String s){TextView t=text(s,10,MUTED,true);pad(t,2,10,2,6);content.addView(t);}
     private void itemRow(JSONObject l,JSONObject it){
@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         check.setOnCheckedChangeListener((b,on)->{try{it.put("done",on);save();detail(l);}catch(Exception ignored){}});
         LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);content.addView(c,p);
     }
+    private boolean isTemplate(JSONObject l){JSONArray a=data("templates");for(int i=0;i<a.length();i++)if(a.optJSONObject(i).optString("id").equals(l.optString("id")))return true;return false;}
     private void createListDialog(){editNameDialog("New checklist","",name->{if(name==null)return;JSONObject l=makeList(name,"#DDEDE3");data("lists").put(l);save();detail(l);});}
     private void createTemplateDialog(){editNameDialog("New template","",name->{if(name==null)return;JSONObject t=makeList(name,"#E6E8F7");data("templates").put(t);save();tab="Templates";render();toast("Template created. Add items from its menu.");});}
     private interface NameCallback{void done(String value);}
@@ -183,5 +184,5 @@ public class MainActivity extends Activity {
         try{l.put("reminder",when);save();Intent i=new Intent(this,ReminderReceiver.class);i.putExtra("name",l.optString("name"));i.putExtra("id",l.optString("id"));PendingIntent pi=PendingIntent.getBroadcast(this,l.optString("id").hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);toast("Reminder set (approximate timing)");}else if(Build.VERSION.SDK_INT>=23){am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);toast("Reminder set");}else{am.setExact(AlarmManager.RTC_WAKEUP,when,pi);toast("Reminder set");}if(openedList!=null)detail(l);else render();}catch(Exception e){toast("Could not set reminder");}
     }
     private void cancelReminder(JSONObject l){try{Intent i=new Intent(this,ReminderReceiver.class);i.putExtra("id",l.optString("id"));PendingIntent pi=PendingIntent.getBroadcast(this,l.optString("id").hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);((AlarmManager)getSystemService(ALARM_SERVICE)).cancel(pi);l.put("reminder",0);}catch(Exception ignored){}}
-    @Override public void onBackPressed(){if(openedList!=null){openedList=null;render();}else if(!tab.equals("Lists")){tab="Lists";render();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(openedList!=null){boolean t=isTemplate(openedList);openedList=null;if(t)tab="Templates";render();}else if(!tab.equals("Lists")){tab="Lists";render();}else super.onBackPressed();}
 }
